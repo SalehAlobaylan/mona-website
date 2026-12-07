@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Clock, Mail, MapPin, Phone } from "lucide-react";
 import { FIRM, NAV_LINKS } from "@/data/firm";
+import { SecretAdminTrigger } from "@/components/layout/secret-admin-trigger";
 
 export function SiteFooter() {
   return (
@@ -19,9 +20,7 @@ export function SiteFooter() {
             <p className="text-sm leading-8 text-white/75 mb-5">
               مكتب محاماة واستشارات قانونية في الرياض يقدّم حلولاً قانونية مدروسة للأفراد والشركات وفق أعلى معايير الدقة والموثوقية والالتزام بالأنظمة السعودية.
             </p>
-            <span className="inline-flex items-center rounded-lg border border-sand/20 bg-sand/10 px-3.5 py-1.5 text-xs font-semibold text-sand">
-              رقم الترخيص: {FIRM.licenseNumber}
-            </span>
+            <SecretAdminTrigger licenseNumber={FIRM.licenseNumber} />
           </div>
 
           <div>
