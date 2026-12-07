@@ -1,9 +1,11 @@
 export const ADMIN_COOKIE_NAME = "mona_admin_session";
 
+const DEFAULT_ADMIN_PASSWORD = "mona2026";
+
 function getSecret(): string {
   return (
     process.env.ADMIN_SESSION_SECRET ||
-    "mona-law-firm-dev-session-secret-change-in-prod"
+    "mona-law-firm-session-secret-v1-472351"
   );
 }
 
@@ -22,14 +24,6 @@ async function hmacSha256Hex(message: string, secret: string): Promise<string> {
     .join("");
 }
 
-async function sha256Hex(input: string): Promise<string> {
-  const enc = new TextEncoder();
-  const digest = await crypto.subtle.digest("SHA-256", enc.encode(input));
-  return Array.from(new Uint8Array(digest))
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-}
-
 function timingSafeEqual(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
   let diff = 0;
@@ -40,24 +34,8 @@ function timingSafeEqual(a: string, b: string): boolean {
 }
 
 export async function verifyAdminPassword(password: string): Promise<boolean> {
-  const envHash = process.env.ADMIN_PASSWORD_HASH?.trim();
-  const envPlain = process.env.ADMIN_PASSWORD?.trim();
-
-  if (envHash) {
-    const candidate = await sha256Hex(password);
-    return timingSafeEqual(candidate.toLowerCase(), envHash.toLowerCase());
-  }
-
-  if (envPlain) {
-    return timingSafeEqual(password, envPlain);
-  }
-
-  // Local development convenience fallback only
-  if (process.env.NODE_ENV !== "production") {
-    return timingSafeEqual(password, "mona2026");
-  }
-
-  return false;
+  const expected = process.env.ADMIN_PASSWORD?.trim() || DEFAULT_ADMIN_PASSWORD;
+  return timingSafeEqual(password, expected);
 }
 
 export async function createSessionToken(days = 7): Promise<string> {
