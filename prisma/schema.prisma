@@ -22,6 +22,20 @@ enum RequestStatus {
   ARCHIVED
 }
 
+enum DocumentType {
+  FEE_PROPOSAL
+  LETTERHEAD
+  RECEIPT
+}
+
+enum DocumentStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  PAID
+  ARCHIVED
+}
+
 model ConsultationRequest {
   id              String           @id @default(cuid())
   referenceNumber String           @unique
@@ -34,6 +48,7 @@ model ConsultationRequest {
   details         String?
   status          RequestStatus    @default(NEW)
   sourcePage      String           @default("home")
+  documents       LegalDocument[]
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
 
@@ -69,4 +84,36 @@ model Article {
   updatedAt   DateTime  @updatedAt
 
   @@index([published, category])
+}
+
+model LegalDocument {
+  id             String               @id @default(cuid())
+  docNumber      String               @unique
+  type           DocumentType
+  status         DocumentStatus       @default(DRAFT)
+  clientName     String
+  clientPhone    String?
+  subject        String
+  totalAmount    Decimal?             @db.Decimal(12, 2)
+  currency       String               @default("SAR")
+  payload        Json
+  consultationId String?
+  consultation   ConsultationRequest? @relation(fields: [consultationId], references: [id], onDelete: SetNull)
+  issuedAt       DateTime             @default(now())
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+
+  @@index([type, status, createdAt])
+  @@index([clientName])
+}
+
+model ClausePreset {
+  id        String       @id @default(cuid())
+  title     String
+  category  String
+  docType   DocumentType @default(FEE_PROPOSAL)
+  items     Json
+  isDefault Boolean      @default(false)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
 }

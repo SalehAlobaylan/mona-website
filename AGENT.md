@@ -4,7 +4,7 @@
 Production website for **مكتب المحامية منى عبدالرحمن العلي للمحاماة والاستشارات القانونية** (*Mona Abdulrahman Al Ali Law Firm & Legal Consultancy*), based in **Riyadh, Saudi Arabia** (License `#472351`).
 
 - **Repository**: `https://github.com/SalehAlobaylan/mona-website.git`
-- **Design Reference**: Executive Consultation Portal (Design #3) — Deep Royal Navy (`#0E2750`), Deep Navy (`#081A36`), Warm Sand (`#EEE2D2`), Letterhead Gold (`#C5A87A`), Off-White Canvas (`#F8F8F8`), Arabic RTL (`IBM Plex Sans Arabic` / `DIN Next LT Arabic`).
+- **Design Reference**: Executive Consultation Portal (Design #3) — Deep Royal Navy (`#0E2750`), Deep Navy (`#081A36`), Warm Sand (`#EEE2D2`), Letterhead Gold (`#C5A87A`), Off-White Canvas (`#F8F8F8`), Arabic RTL (`IBM Plex Sans Arabic` for web UI; **Geeza Pro** paired with `Helvetica` for all produced A4 official documents per `دليل الهوية البصرية (محدث).pdf`).
 - **Official Assets**: Stored in `public/images/` (`logo-navy.png`, `logo-white.png`, `logo-beige.png`, `emblem-white.png`, `emblem-navy.png`, `favicon.png`). Do not alter, skew, or add drop shadows to the logo.
 
 ## 2. Core User & Operational Constraint (CRITICAL)

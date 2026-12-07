@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Sans_Arabic } from "next/font/google";
 import "./globals.css";
-import { SiteHeader } from "@/components/layout/site-header";
-import { SiteFooter } from "@/components/layout/site-footer";
-import { FloatingWhatsApp } from "@/components/layout/floating-whatsapp";
+import { SiteChrome } from "@/components/layout/site-chrome";
 import { FIRM } from "@/data/firm";
 
 const ibmArabic = IBM_Plex_Sans_Arabic({
@@ -31,11 +29,8 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ar" dir="rtl" className={ibmArabic.variable}>
-      <body className="min-h-screen flex flex-col antialiased">
-        <SiteHeader />
-        <main className="flex-1">{children}</main>
-        <SiteFooter />
-        <FloatingWhatsApp />
+      <body className="min-h-screen antialiased">
+        <SiteChrome>{children}</SiteChrome>
       </body>
     </html>
   );
