@@ -1,6 +1,6 @@
-import { FIRM } from "@/data/firm";
 import type { LetterheadPayload } from "@/lib/document-schemas";
 import { A4LetterheadSheet } from "@/components/admin/a4-letterhead-sheet";
+import { OfficialSignatureBlock } from "@/components/admin/official-signature-block";
 
 export function LetterheadPreview({
   docNumber,
@@ -75,20 +75,13 @@ export function LetterheadPreview({
       {/* Closing Greeting */}
       <p className="mt-8 font-semibold text-navy">{payload.closingGreeting}</p>
 
-      {/* Signature Block */}
-      {payload.showSignature && (
-        <div className="mt-10 flex justify-end avoid-break">
-          <div className="min-w-[240px] border-t border-gold/50 pt-4 text-center">
-            <p className="font-extrabold text-navy">{FIRM.shortNameAr}</p>
-            <p className="text-xs text-ink-secondary mt-0.5">
-              للمحاماة والاستشارات القانونية
-            </p>
-            <p className="text-[11px] text-muted mt-0.5">
-              ترخيص رقم: {FIRM.licenseNumber}
-            </p>
-          </div>
-        </div>
-      )}
+      {/* Signature & Stamp Block */}
+      <OfficialSignatureBlock
+        showSignature={payload.showSignature}
+        includeStamp={payload.includeStamp}
+        includeSignatureImage={payload.includeSignatureImage}
+        variant="single"
+      />
     </A4LetterheadSheet>
   );
 }

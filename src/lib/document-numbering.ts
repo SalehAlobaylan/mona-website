@@ -1,12 +1,18 @@
 import { prisma } from "@/lib/prisma";
-import { generateDocNumber } from "@/lib/document-schemas";
+import { generateDocNumber, type DocTypeValue } from "@/lib/document-schemas";
 
 export async function getNextDocumentNumber(
-  type: "FEE_PROPOSAL" | "LETTERHEAD" | "RECEIPT"
+  type: DocTypeValue
 ): Promise<string> {
   const year = new Date().getFullYear();
   const prefix =
-    type === "FEE_PROPOSAL" ? "QT" : type === "LETTERHEAD" ? "REF" : "REC";
+    type === "FEE_PROPOSAL"
+      ? "QT"
+      : type === "FEE_CONTRACT"
+      ? "CNT"
+      : type === "LETTERHEAD"
+      ? "REF"
+      : "REC";
   const keyPrefix = `${prefix}-${year}-`;
 
   const existing = await prisma.legalDocument.findMany({

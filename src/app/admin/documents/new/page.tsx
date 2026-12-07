@@ -3,7 +3,11 @@ import {
   DocumentStudio,
   type StudioInitialDocument,
 } from "@/components/admin/document-studio";
-import { createDefaultReceipt } from "@/lib/document-presets";
+import {
+  createDefaultFeeContract,
+  createDefaultReceipt,
+} from "@/lib/document-presets";
+import type { FeeProposalPayload } from "@/lib/document-schemas";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +23,9 @@ export default async function NewDocumentPage({
   const sp = await searchParams;
   const rawType = sp.type;
   const docType: StudioInitialDocument["type"] =
-    rawType === "LETTERHEAD" || rawType === "RECEIPT"
+    rawType === "LETTERHEAD" ||
+    rawType === "RECEIPT" ||
+    rawType === "FEE_CONTRACT"
       ? rawType
       : "FEE_PROPOSAL";
 
@@ -29,7 +35,7 @@ export default async function NewDocumentPage({
 
   if (isDatabaseConfigured()) {
     try {
-      // Lead -> Quote pre-fill bridge
+      // Lead -> Quote / Contract pre-fill bridge
       if (sp.consultationId) {
         const lead = await prisma.consultationRequest.findUnique({
           where: { id: sp.consultationId },
@@ -60,6 +66,25 @@ export default async function NewDocumentPage({
             `دفعة من أتعاب: ${proposal.subject}`,
             proposal.docNumber
           ) as unknown as Record<string, unknown>;
+        }
+      }
+
+      // Fee Proposal -> Fee Contract pre-fill bridge
+      if (docType === "FEE_CONTRACT" && sp.fromProposalId) {
+        const proposal = await prisma.legalDocument.findUnique({
+          where: { id: sp.fromProposalId },
+        });
+        if (proposal) {
+          const proposalPayload =
+            proposal.payload as unknown as Partial<FeeProposalPayload>;
+          initial.clientName = proposal.clientName;
+          initial.clientPhone = proposal.clientPhone || "";
+          initial.subject = proposal.subject;
+          initial.consultationId = proposal.consultationId;
+          initial.payload = createDefaultFeeContract({
+            ...proposalPayload,
+            subject: proposal.subject,
+          }) as unknown as Record<string, unknown>;
         }
       }
     } catch (err) {

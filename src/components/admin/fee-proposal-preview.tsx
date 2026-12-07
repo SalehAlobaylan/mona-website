@@ -1,7 +1,7 @@
-import { FIRM } from "@/data/firm";
 import { formatSar } from "@/lib/date-utils";
 import type { FeeProposalPayload } from "@/lib/document-schemas";
 import { A4LetterheadSheet } from "@/components/admin/a4-letterhead-sheet";
+import { OfficialSignatureBlock } from "@/components/admin/official-signature-block";
 
 export function FeeProposalPreview({
   docNumber,
@@ -138,29 +138,15 @@ export function FeeProposalPreview({
         ))}
       </div>
 
-      {/* Signature Block */}
-      {payload.showSignature && (
-        <div className="mt-6 flex items-end justify-between gap-6 border-t border-border pt-5 avoid-break">
-          <div>
-            <p className="text-xs text-muted mb-1">مقدّم العرض</p>
-            <p className="font-extrabold text-navy">
-              {FIRM.shortNameAr}
-            </p>
-            <p className="text-xs text-ink-secondary">
-              محامية مرخصة — رقم الترخيص: {FIRM.licenseNumber}
-            </p>
-          </div>
-          <div className="text-left">
-            <p className="text-xs text-muted mb-1">موافقة واعتماد العميل</p>
-            <p className="text-xs text-ink-secondary">
-              الاسم: ....................................
-            </p>
-            <p className="text-xs text-ink-secondary mt-1">
-              التوقيع: ..................................
-            </p>
-          </div>
-        </div>
-      )}
+      {/* Signature & Stamp Block */}
+      <OfficialSignatureBlock
+        showSignature={payload.showSignature}
+        includeStamp={payload.includeStamp}
+        includeSignatureImage={payload.includeSignatureImage}
+        variant="dual"
+        firstPartyLabel="مقدّم العرض"
+        secondPartyLabel="موافقة واعتماد العميل"
+      />
     </A4LetterheadSheet>
   );
 }

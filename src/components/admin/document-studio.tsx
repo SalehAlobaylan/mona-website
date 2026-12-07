@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   Eye,
   FilePenLine,
+  FileSignature,
   Loader2,
   MessageCircle,
   Plus,
@@ -13,6 +14,7 @@ import {
   Save,
   Sparkles,
   Trash2,
+  Wand2,
 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,24 +23,29 @@ import {
   DOC_STATUS_LABELS,
   DOC_TYPE_LABELS,
   generateDocNumber,
+  type DocTypeValue,
+  type FeeContractPayload,
   type FeeProposalPayload,
   type LetterheadPayload,
   type ReceiptPayload,
 } from "@/lib/document-schemas";
 import {
   SCOPE_PRESETS,
+  createDefaultFeeContract,
   createDefaultFeeProposal,
   createDefaultLetterhead,
   createDefaultReceipt,
 } from "@/lib/document-presets";
 import { formatSar } from "@/lib/date-utils";
+import { numberToArabicWordsSar } from "@/lib/arabic-tafqeet";
 import { FeeProposalPreview } from "@/components/admin/fee-proposal-preview";
+import { FeeContractPreview } from "@/components/admin/fee-contract-preview";
 import { LetterheadPreview } from "@/components/admin/letterhead-preview";
 import { ReceiptPreview } from "@/components/admin/receipt-preview";
 import { ScaledA4Preview } from "@/components/admin/scaled-a4-preview";
 import { cn } from "@/lib/utils";
 
-type DocType = "FEE_PROPOSAL" | "LETTERHEAD" | "RECEIPT";
+type DocType = DocTypeValue;
 type DocStatus = "DRAFT" | "SENT" | "ACCEPTED" | "PAID" | "ARCHIVED";
 
 export interface StudioInitialDocument {
@@ -84,7 +91,7 @@ export function DocumentStudio({
   );
   const [subject, setSubject] = React.useState(
     initial.subject ||
-      (initial.type === "FEE_PROPOSAL"
+      (initial.type === "FEE_PROPOSAL" || initial.type === "FEE_CONTRACT"
         ? SCOPE_PRESETS[0].defaultSubject
         : initial.type === "LETTERHEAD"
         ? "إشعار ومتابعة إجراءات نظامية"
@@ -100,6 +107,13 @@ export function DocumentStudio({
       ? (initial.payload as unknown as FeeProposalPayload)
       : createDefaultFeeProposal()
   );
+
+  const [contractPayload, setContractPayload] =
+    React.useState<FeeContractPayload>(() =>
+      initial.type === "FEE_CONTRACT" && initial.payload
+        ? (initial.payload as unknown as FeeContractPayload)
+        : createDefaultFeeContract()
+    );
 
   const [letterPayload, setLetterPayload] = React.useState<LetterheadPayload>(
     () =>
@@ -118,6 +132,12 @@ export function DocumentStudio({
   const [exclusionsText, setExclusionsText] = React.useState(() =>
     feePayload.exclusions.join("\n")
   );
+  const [lawyerObsText, setLawyerObsText] = React.useState(() =>
+    contractPayload.lawyerObligations.join("\n")
+  );
+  const [clientObsText, setClientObsText] = React.useState(() =>
+    contractPayload.clientObligations.join("\n")
+  );
   const [letterParagraphsText, setLetterParagraphsText] = React.useState(() =>
     letterPayload.paragraphs.join("\n\n")
   );
@@ -129,13 +149,28 @@ export function DocumentStudio({
     if (isEditing) return;
     setDocType(next);
     setDocNumber(generateDocNumber(next));
-    if (next === "FEE_PROPOSAL") {
+    if (next === "FEE_PROPOSAL" || next === "FEE_CONTRACT") {
       setSubject(SCOPE_PRESETS[0].defaultSubject);
     } else if (next === "LETTERHEAD") {
       setSubject("إشعار ومتابعة إجراءات نظامية");
     } else {
       setSubject("سند قبض أتعاب خدمات قانونية");
     }
+  }
+
+  function convertProposalToContract() {
+    const nextContract = createDefaultFeeContract({
+      ...feePayload,
+      subject,
+    });
+    setContractPayload(nextContract);
+    setLawyerObsText(nextContract.lawyerObligations.join("\n"));
+    setClientObsText(nextContract.clientObligations.join("\n"));
+    setDocId(undefined);
+    setDocType("FEE_CONTRACT");
+    setDocNumber(generateDocNumber("FEE_CONTRACT"));
+    setStatus("DRAFT");
+    setSaveMessage("تم تحويل عرض الأتعاب إلى عقد أتعاب رسمي بنجاح — يمكنك مراجعة البنود والطباعة.");
   }
 
   function applyPaymentSplit(
@@ -221,8 +256,30 @@ export function DocumentStudio({
     }));
   }
 
+  function updateContractBase(
+    nextBase: number,
+    nextVat = contractPayload.includeVat
+  ) {
+    const safe = Number.isFinite(nextBase) && nextBase >= 0 ? nextBase : 0;
+    const total = nextVat
+      ? Math.round(safe * (1 + (contractPayload.vatRate || 15) / 100) * 100) /
+        100
+      : safe;
+    setContractPayload((prev) => ({
+      ...prev,
+      baseAmount: safe,
+      includeVat: nextVat,
+      amountInWords: numberToArabicWordsSar(total),
+      milestones: prev.milestones.map((m) => ({
+        ...m,
+        amount: Math.round(((total * m.percentage) / 100) * 100) / 100,
+      })),
+    }));
+  }
+
   function getActivePayload() {
     if (docType === "FEE_PROPOSAL") return feePayload;
+    if (docType === "FEE_CONTRACT") return contractPayload;
     if (docType === "LETTERHEAD") return letterPayload;
     return {
       ...receiptPayload,
@@ -237,6 +294,15 @@ export function DocumentStudio({
             feePayload.baseAmount * (1 + (feePayload.vatRate || 15) / 100) * 100
           ) / 100
         : feePayload.baseAmount;
+    }
+    if (docType === "FEE_CONTRACT") {
+      return contractPayload.includeVat
+        ? Math.round(
+            contractPayload.baseAmount *
+              (1 + (contractPayload.vatRate || 15) / 100) *
+              100
+          ) / 100
+        : contractPayload.baseAmount;
     }
     if (docType === "RECEIPT") {
       return receiptPayload.amount;
@@ -354,7 +420,7 @@ export function DocumentStudio({
             </span>
           </div>
           <p className="text-xs text-muted mt-1">
-            معاينة حية على الورق الرسمي A4 — جاهز للطباعة أو الإرسال عبر واتساب
+            معاينة حية على الورق الرسمي A4 بخط Geeza Pro — جاهز للطباعة أو واتساب
           </p>
         </div>
 
@@ -414,14 +480,16 @@ export function DocumentStudio({
       </div>
 
       {!isEditing && (
-        <div className="no-print mb-3.5 sm:mb-5 grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2">
-          {(["FEE_PROPOSAL", "LETTERHEAD", "RECEIPT"] as DocType[]).map((t) => (
+        <div className="no-print mb-3.5 sm:mb-5 grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2">
+          {(
+            ["FEE_PROPOSAL", "FEE_CONTRACT", "LETTERHEAD", "RECEIPT"] as DocType[]
+          ).map((t) => (
             <button
               key={t}
               type="button"
               onClick={() => switchDocType(t)}
               className={cn(
-                "rounded-xl border px-2 sm:px-4 py-2.5 text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap",
+                "rounded-xl border px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap",
                 docType === t
                   ? "border-navy bg-navy text-white shadow-sm"
                   : "border-border bg-white text-ink-secondary hover:border-navy/40"
@@ -433,7 +501,7 @@ export function DocumentStudio({
         </div>
       )}
 
-      <div className="no-print sticky top-[102px] md:top-[68px] z-30 mb-4 grid grid-cols-2 gap-1.5 rounded-xl border border-border bg-white/95 backdrop-blur-xs p-1.5 shadow-sm xl:hidden">
+      <div className="no-print sticky top-[102px] lg:top-[68px] z-30 mb-4 grid grid-cols-2 gap-1.5 rounded-xl border border-border bg-white/95 backdrop-blur-xs p-1.5 shadow-sm xl:hidden">
         <button
           type="button"
           onClick={() => setMobileTab("edit")}
@@ -481,10 +549,23 @@ export function DocumentStudio({
             mobileTab === "preview" && "hidden xl:block"
           )}
         >
+          {/* Basic Info */}
           <div className="rounded-2xl border border-border bg-white p-5 space-y-4">
-            <h2 className="text-sm font-extrabold text-navy border-b border-border pb-2.5">
-              البيانات الأساسية
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
+              <h2 className="text-sm font-extrabold text-navy">
+                البيانات الأساسية
+              </h2>
+              {docType === "FEE_PROPOSAL" && (
+                <button
+                  type="button"
+                  onClick={convertProposalToContract}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-gold/50 bg-sand-light px-2.5 py-1 text-xs font-extrabold text-navy hover:bg-navy hover:text-white transition-colors cursor-pointer"
+                >
+                  <FileSignature className="h-3.5 w-3.5" />
+                  <span>تحويل إلى عقد أتعاب</span>
+                </button>
+              )}
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
                 <label className="block text-xs font-bold text-navy mb-1.5">
@@ -515,11 +596,12 @@ export function DocumentStudio({
               <Input
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
-                placeholder="موضوع عرض الأتعاب أو الخطاب"
+                placeholder="موضوع عرض الأتعاب أو العقد أو الخطاب"
               />
             </div>
           </div>
 
+          {/* FEE_PROPOSAL Form */}
           {docType === "FEE_PROPOSAL" && (
             <>
               <div className="rounded-2xl border border-gold/40 bg-sand-light/65 p-5 space-y-3">
@@ -738,7 +820,10 @@ export function DocumentStudio({
                         value={m.dueCondition}
                         onChange={(e) => {
                           const next = [...feePayload.milestones];
-                          next[idx] = { ...next[idx], dueCondition: e.target.value };
+                          next[idx] = {
+                            ...next[idx],
+                            dueCondition: e.target.value,
+                          };
                           setFeePayload((prev) => ({
                             ...prev,
                             milestones: next,
@@ -753,7 +838,7 @@ export function DocumentStudio({
 
               <div className="rounded-2xl border border-border bg-white p-5 space-y-3">
                 <h2 className="text-sm font-extrabold text-navy">
-                  الأعمال غير المشمولة والملاحظات
+                  الأعمال غير المشمولة والختم والتوقيع
                 </h2>
                 <Textarea
                   value={exclusionsText}
@@ -771,24 +856,389 @@ export function DocumentStudio({
                   rows={3}
                   placeholder="كل سطر يظهر كبند مستقل في الأعمال غير المشمولة..."
                 />
-                <label className="flex items-center gap-2.5 text-sm font-semibold text-navy cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={feePayload.showSignature}
-                    onChange={(e) =>
-                      setFeePayload((prev) => ({
-                        ...prev,
-                        showSignature: e.target.checked,
-                      }))
-                    }
-                    className="h-4 w-4 accent-navy"
-                  />
-                  <span>إظهار خانة التوقيع والاعتماد أسفل الورقة</span>
-                </label>
+                <div className="space-y-2 pt-1">
+                  <label className="flex items-center gap-2.5 text-sm font-semibold text-navy cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={feePayload.showSignature}
+                      onChange={(e) =>
+                        setFeePayload((prev) => ({
+                          ...prev,
+                          showSignature: e.target.checked,
+                        }))
+                      }
+                      className="h-4 w-4 accent-navy"
+                    />
+                    <span>إظهار خانة التوقيع والاعتماد أسفل الورقة</span>
+                  </label>
+                  <label className="flex items-center gap-2.5 text-sm font-semibold text-navy cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(feePayload.includeStamp)}
+                      onChange={(e) =>
+                        setFeePayload((prev) => ({
+                          ...prev,
+                          includeStamp: e.target.checked,
+                        }))
+                      }
+                      className="h-4 w-4 accent-navy"
+                    />
+                    <span>إدراج الختم الرسمي للمكتب</span>
+                  </label>
+                  <label className="flex items-center gap-2.5 text-sm font-semibold text-navy cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(feePayload.includeSignatureImage)}
+                      onChange={(e) =>
+                        setFeePayload((prev) => ({
+                          ...prev,
+                          includeSignatureImage: e.target.checked,
+                        }))
+                      }
+                      className="h-4 w-4 accent-navy"
+                    />
+                    <span>إدراج التوقيع الرقمي للمحامية</span>
+                  </label>
+                </div>
               </div>
             </>
           )}
 
+          {/* FEE_CONTRACT Form */}
+          {docType === "FEE_CONTRACT" && (
+            <>
+              <div className="rounded-2xl border border-border bg-white p-5 space-y-4">
+                <h2 className="text-sm font-extrabold text-navy border-b border-border pb-2.5">
+                  بيانات الطرف الثاني والوكالة الشرعية
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="block text-xs font-bold text-navy mb-1.5">
+                      صفة العميل
+                    </label>
+                    <Input
+                      value={contractPayload.clientTitle}
+                      onChange={(e) =>
+                        setContractPayload((prev) => ({
+                          ...prev,
+                          clientTitle: e.target.value,
+                        }))
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-navy mb-1.5">
+                      رقم الهوية / السجل التجاري
+                    </label>
+                    <Input
+                      dir="ltr"
+                      value={contractPayload.clientIdNumber || ""}
+                      onChange={(e) =>
+                        setContractPayload((prev) => ({
+                          ...prev,
+                          clientIdNumber: e.target.value,
+                        }))
+                      }
+                      placeholder="10XXXXXXXX"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="block text-xs font-bold text-navy mb-1.5">
+                      رقم الوكالة الشرعية (ناجز)
+                    </label>
+                    <Input
+                      dir="ltr"
+                      value={contractPayload.najizAgencyNumber || ""}
+                      onChange={(e) =>
+                        setContractPayload((prev) => ({
+                          ...prev,
+                          najizAgencyNumber: e.target.value,
+                        }))
+                      }
+                      placeholder="45XXXXXXX"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-navy mb-1.5">
+                      المدينة / العنوان
+                    </label>
+                    <Input
+                      value={contractPayload.clientAddress || ""}
+                      onChange={(e) =>
+                        setContractPayload((prev) => ({
+                          ...prev,
+                          clientAddress: e.target.value,
+                        }))
+                      }
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-navy mb-1.5">
+                    التمهيد وموضوع العقد
+                  </label>
+                  <Textarea
+                    rows={3}
+                    value={contractPayload.caseSummary}
+                    onChange={(e) =>
+                      setContractPayload((prev) => ({
+                        ...prev,
+                        caseSummary: e.target.value,
+                      }))
+                    }
+                  />
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-border bg-white p-5 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-sm font-extrabold text-navy">
+                    نطاق الخدمات المتفق عليها
+                  </h2>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      setContractPayload((prev) => ({
+                        ...prev,
+                        scopeItems: [...prev.scopeItems, "بند خدمة جديد..."],
+                      }))
+                    }
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>إضافة بند</span>
+                  </Button>
+                </div>
+                <div className="space-y-2">
+                  {contractPayload.scopeItems.map((item, idx) => (
+                    <div key={idx} className="flex items-center gap-2">
+                      <Input
+                        value={item}
+                        onChange={(e) => {
+                          const next = [...contractPayload.scopeItems];
+                          next[idx] = e.target.value;
+                          setContractPayload((prev) => ({
+                            ...prev,
+                            scopeItems: next,
+                          }));
+                        }}
+                      />
+                      <button
+                        type="button"
+                        aria-label="حذف البند"
+                        onClick={() =>
+                          setContractPayload((prev) => ({
+                            ...prev,
+                            scopeItems: prev.scopeItems.filter(
+                              (_, i) => i !== idx
+                            ),
+                          }))
+                        }
+                        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border text-muted hover:text-red-600 cursor-pointer"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-border bg-white p-5 space-y-4">
+                <h2 className="text-sm font-extrabold text-navy border-b border-border pb-2.5">
+                  قيمة العقد والدفعات
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="block text-xs font-bold text-navy mb-1.5">
+                      مبلغ العقد (ر.س)
+                    </label>
+                    <Input
+                      type="number"
+                      dir="ltr"
+                      min={0}
+                      step={100}
+                      value={contractPayload.baseAmount}
+                      onChange={(e) =>
+                        updateContractBase(Number(e.target.value))
+                      }
+                    />
+                  </div>
+                  <div className="flex items-end pb-2">
+                    <label className="flex items-center gap-2 text-sm font-semibold text-navy cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={contractPayload.includeVat}
+                        onChange={(e) =>
+                          updateContractBase(
+                            contractPayload.baseAmount,
+                            e.target.checked
+                          )
+                        }
+                        className="h-4 w-4 accent-navy"
+                      />
+                      <span>شامل ضريبة 15%</span>
+                    </label>
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="text-xs font-bold text-navy">
+                      المبلغ كتابةً (تفقيط)
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const total = getComputedTotal() ?? 0;
+                        setContractPayload((prev) => ({
+                          ...prev,
+                          amountInWords: numberToArabicWordsSar(total),
+                        }));
+                      }}
+                      className="inline-flex items-center gap-1 text-xs font-bold text-gold-dark hover:text-navy cursor-pointer"
+                    >
+                      <Wand2 className="h-3.5 w-3.5" />
+                      <span>تفقيط تلقائي</span>
+                    </button>
+                  </div>
+                  <Input
+                    value={contractPayload.amountInWords || ""}
+                    onChange={(e) =>
+                      setContractPayload((prev) => ({
+                        ...prev,
+                        amountInWords: e.target.value,
+                      }))
+                    }
+                  />
+                </div>
+
+                <div className="space-y-2.5">
+                  {contractPayload.milestones.map((m, idx) => (
+                    <div
+                      key={idx}
+                      className="rounded-xl border border-border bg-canvas/50 p-3 space-y-2"
+                    >
+                      <div className="flex items-center justify-between text-xs font-bold text-navy">
+                        <span>
+                          {m.label} ({m.percentage}%)
+                        </span>
+                        <span dir="ltr">{formatSar(m.amount)}</span>
+                      </div>
+                      <Input
+                        value={m.dueCondition}
+                        onChange={(e) => {
+                          const next = [...contractPayload.milestones];
+                          next[idx] = {
+                            ...next[idx],
+                            dueCondition: e.target.value,
+                          };
+                          setContractPayload((prev) => ({
+                            ...prev,
+                            milestones: next,
+                          }));
+                        }}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-border bg-white p-5 space-y-3.5">
+                <h2 className="text-sm font-extrabold text-navy border-b border-border pb-2.5">
+                  الالتزامات والبنود النظامية والختم
+                </h2>
+                <div>
+                  <label className="block text-xs font-bold text-navy mb-1.5">
+                    التزامات الطرف الأول (كل سطر بند)
+                  </label>
+                  <Textarea
+                    rows={3}
+                    value={lawyerObsText}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setLawyerObsText(val);
+                      setContractPayload((prev) => ({
+                        ...prev,
+                        lawyerObligations: val
+                          .split("\n")
+                          .map((s) => s.trim())
+                          .filter(Boolean),
+                      }));
+                    }}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-navy mb-1.5">
+                    التزامات الطرف الثاني (كل سطر بند)
+                  </label>
+                  <Textarea
+                    rows={3}
+                    value={clientObsText}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setClientObsText(val);
+                      setContractPayload((prev) => ({
+                        ...prev,
+                        clientObligations: val
+                          .split("\n")
+                          .map((s) => s.trim())
+                          .filter(Boolean),
+                      }));
+                    }}
+                  />
+                </div>
+                <div className="space-y-2 pt-1">
+                  <label className="flex items-center gap-2.5 text-sm font-semibold text-navy cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={contractPayload.showSignature}
+                      onChange={(e) =>
+                        setContractPayload((prev) => ({
+                          ...prev,
+                          showSignature: e.target.checked,
+                        }))
+                      }
+                      className="h-4 w-4 accent-navy"
+                    />
+                    <span>إظهار خانات التوقيع أسفل العقد</span>
+                  </label>
+                  <label className="flex items-center gap-2.5 text-sm font-semibold text-navy cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(contractPayload.includeStamp)}
+                      onChange={(e) =>
+                        setContractPayload((prev) => ({
+                          ...prev,
+                          includeStamp: e.target.checked,
+                        }))
+                      }
+                      className="h-4 w-4 accent-navy"
+                    />
+                    <span>إدراج الختم الرسمي للمكتب</span>
+                  </label>
+                  <label className="flex items-center gap-2.5 text-sm font-semibold text-navy cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(contractPayload.includeSignatureImage)}
+                      onChange={(e) =>
+                        setContractPayload((prev) => ({
+                          ...prev,
+                          includeSignatureImage: e.target.checked,
+                        }))
+                      }
+                      className="h-4 w-4 accent-navy"
+                    />
+                    <span>إدراج التوقيع الرقمي للمحامية</span>
+                  </label>
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* LETTERHEAD Form */}
           {docType === "LETTERHEAD" && (
             <div className="rounded-2xl border border-border bg-white p-5 space-y-4">
               <h2 className="text-sm font-extrabold text-navy border-b border-border pb-2.5">
@@ -925,23 +1375,54 @@ export function DocumentStudio({
                 />
               </div>
 
-              <label className="flex items-center gap-2.5 text-sm font-semibold text-navy cursor-pointer pt-1">
-                <input
-                  type="checkbox"
-                  checked={letterPayload.showSignature}
-                  onChange={(e) =>
-                    setLetterPayload((prev) => ({
-                      ...prev,
-                      showSignature: e.target.checked,
-                    }))
-                  }
-                  className="h-4 w-4 accent-navy"
-                />
-                <span>إظهار خانة التوقيع والاعتماد أسفل الخطاب</span>
-              </label>
+              <div className="space-y-2 pt-1">
+                <label className="flex items-center gap-2.5 text-sm font-semibold text-navy cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={letterPayload.showSignature}
+                    onChange={(e) =>
+                      setLetterPayload((prev) => ({
+                        ...prev,
+                        showSignature: e.target.checked,
+                      }))
+                    }
+                    className="h-4 w-4 accent-navy"
+                  />
+                  <span>إظهار خانة التوقيع والاعتماد أسفل الخطاب</span>
+                </label>
+                <label className="flex items-center gap-2.5 text-sm font-semibold text-navy cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(letterPayload.includeStamp)}
+                    onChange={(e) =>
+                      setLetterPayload((prev) => ({
+                        ...prev,
+                        includeStamp: e.target.checked,
+                      }))
+                    }
+                    className="h-4 w-4 accent-navy"
+                  />
+                  <span>إدراج الختم الرسمي للمكتب</span>
+                </label>
+                <label className="flex items-center gap-2.5 text-sm font-semibold text-navy cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(letterPayload.includeSignatureImage)}
+                    onChange={(e) =>
+                      setLetterPayload((prev) => ({
+                        ...prev,
+                        includeSignatureImage: e.target.checked,
+                      }))
+                    }
+                    className="h-4 w-4 accent-navy"
+                  />
+                  <span>إدراج التوقيع الرقمي للمحامية</span>
+                </label>
+              </div>
             </div>
           )}
 
+          {/* RECEIPT Form */}
           {docType === "RECEIPT" && (
             <div className="rounded-2xl border border-border bg-white p-5 space-y-4">
               <h2 className="text-sm font-extrabold text-navy border-b border-border pb-2.5">
@@ -958,12 +1439,14 @@ export function DocumentStudio({
                     dir="ltr"
                     min={0}
                     value={receiptPayload.amount}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      const val = Number(e.target.value) || 0;
                       setReceiptPayload((prev) => ({
                         ...prev,
-                        amount: Number(e.target.value) || 0,
-                      }))
-                    }
+                        amount: val,
+                        amountInWords: numberToArabicWordsSar(val),
+                      }));
+                    }}
                   />
                 </div>
                 <div>
@@ -990,9 +1473,24 @@ export function DocumentStudio({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-navy mb-1.5">
-                  المبلغ كتابةً (اختياري)
-                </label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-xs font-bold text-navy">
+                    المبلغ كتابةً (تفقيط)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setReceiptPayload((prev) => ({
+                        ...prev,
+                        amountInWords: numberToArabicWordsSar(prev.amount),
+                      }))
+                    }
+                    className="inline-flex items-center gap-1 text-xs font-bold text-gold-dark hover:text-navy cursor-pointer"
+                  >
+                    <Wand2 className="h-3.5 w-3.5" />
+                    <span>تفقيط تلقائي</span>
+                  </button>
+                </div>
                 <Input
                   value={receiptPayload.amountInWords || ""}
                   onChange={(e) =>
@@ -1053,24 +1551,55 @@ export function DocumentStudio({
                 />
               </div>
 
-              <label className="flex items-center gap-2.5 text-sm font-semibold text-navy cursor-pointer pt-1">
-                <input
-                  type="checkbox"
-                  checked={receiptPayload.showSignature}
-                  onChange={(e) =>
-                    setReceiptPayload((prev) => ({
-                      ...prev,
-                      showSignature: e.target.checked,
-                    }))
-                  }
-                  className="h-4 w-4 accent-navy"
-                />
-                <span>إظهار خانة التوقيع والختم أسفل السند</span>
-              </label>
+              <div className="space-y-2 pt-1">
+                <label className="flex items-center gap-2.5 text-sm font-semibold text-navy cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={receiptPayload.showSignature}
+                    onChange={(e) =>
+                      setReceiptPayload((prev) => ({
+                        ...prev,
+                        showSignature: e.target.checked,
+                      }))
+                    }
+                    className="h-4 w-4 accent-navy"
+                  />
+                  <span>إظهار خانة التوقيع والختم أسفل السند</span>
+                </label>
+                <label className="flex items-center gap-2.5 text-sm font-semibold text-navy cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(receiptPayload.includeStamp)}
+                    onChange={(e) =>
+                      setReceiptPayload((prev) => ({
+                        ...prev,
+                        includeStamp: e.target.checked,
+                      }))
+                    }
+                    className="h-4 w-4 accent-navy"
+                  />
+                  <span>إدراج الختم الرسمي للمكتب</span>
+                </label>
+                <label className="flex items-center gap-2.5 text-sm font-semibold text-navy cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(receiptPayload.includeSignatureImage)}
+                    onChange={(e) =>
+                      setReceiptPayload((prev) => ({
+                        ...prev,
+                        includeSignatureImage: e.target.checked,
+                      }))
+                    }
+                    className="h-4 w-4 accent-navy"
+                  />
+                  <span>إدراج التوقيع الرقمي للمحامية</span>
+                </label>
+              </div>
             </div>
           )}
         </div>
 
+        {/* Live Responsive A4 Preview */}
         <div
           className={cn(
             "min-w-0 pb-8 print:block print:overflow-visible print:p-0",
@@ -1085,6 +1614,16 @@ export function DocumentStudio({
                 subject={subject}
                 issuedAt={initial.issuedAt}
                 payload={feePayload}
+              />
+            )}
+            {docType === "FEE_CONTRACT" && (
+              <FeeContractPreview
+                docNumber={docNumber}
+                clientName={clientName}
+                clientPhone={clientPhone}
+                subject={subject}
+                issuedAt={initial.issuedAt}
+                payload={contractPayload}
               />
             )}
             {docType === "LETTERHEAD" && (

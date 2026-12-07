@@ -19,6 +19,30 @@ export const feeProposalPayloadSchema = z.object({
   closingNotes: z.array(z.string().trim().min(1)).default([]),
   validityDays: z.number().int().min(1).max(90).default(7),
   showSignature: z.boolean().default(true),
+  includeStamp: z.boolean().optional().default(false),
+  includeSignatureImage: z.boolean().optional().default(false),
+});
+
+export const feeContractPayloadSchema = z.object({
+  clientTitle: z.string().trim().default("السيد / السيدة"),
+  clientIdNumber: z.string().trim().optional().default(""),
+  clientAddress: z.string().trim().optional().default("مدينة الرياض"),
+  najizAgencyNumber: z.string().trim().optional().default(""),
+  caseSummary: z.string().trim().min(1),
+  scopeItems: z.array(z.string().trim().min(1)).min(1),
+  baseAmount: z.number().min(0),
+  includeVat: z.boolean().default(false),
+  vatRate: z.number().default(15),
+  amountInWords: z.string().trim().optional().default(""),
+  milestones: z.array(paymentMilestoneSchema).min(1),
+  lawyerObligations: z.array(z.string().trim().min(1)).default([]),
+  clientObligations: z.array(z.string().trim().min(1)).default([]),
+  confidentialityClause: z.string().trim().default(""),
+  terminationClause: z.string().trim().default(""),
+  jurisdictionClause: z.string().trim().default(""),
+  showSignature: z.boolean().default(true),
+  includeStamp: z.boolean().optional().default(false),
+  includeSignatureImage: z.boolean().optional().default(false),
 });
 
 export const letterheadPayloadSchema = z.object({
@@ -34,6 +58,8 @@ export const letterheadPayloadSchema = z.object({
     .trim()
     .default("وتفضلوا بقبول فائق الاحترام والتقدير،،،"),
   showSignature: z.boolean().default(true),
+  includeStamp: z.boolean().optional().default(false),
+  includeSignatureImage: z.boolean().optional().default(false),
 });
 
 export const receiptPayloadSchema = z.object({
@@ -47,10 +73,18 @@ export const receiptPayloadSchema = z.object({
   relatedDocNumber: z.string().trim().optional().default(""),
   notes: z.string().trim().optional().default(""),
   showSignature: z.boolean().default(true),
+  includeStamp: z.boolean().optional().default(false),
+  includeSignatureImage: z.boolean().optional().default(false),
 });
 
+export type DocTypeValue =
+  | "FEE_PROPOSAL"
+  | "FEE_CONTRACT"
+  | "LETTERHEAD"
+  | "RECEIPT";
+
 export const createDocumentSchema = z.object({
-  type: z.enum(["FEE_PROPOSAL", "LETTERHEAD", "RECEIPT"]),
+  type: z.enum(["FEE_PROPOSAL", "FEE_CONTRACT", "LETTERHEAD", "RECEIPT"]),
   status: z
     .enum(["DRAFT", "SENT", "ACCEPTED", "PAID", "ARCHIVED"])
     .default("DRAFT"),
@@ -65,11 +99,13 @@ export const createDocumentSchema = z.object({
 export const updateDocumentSchema = createDocumentSchema.partial();
 
 export type FeeProposalPayload = z.infer<typeof feeProposalPayloadSchema>;
+export type FeeContractPayload = z.infer<typeof feeContractPayloadSchema>;
 export type LetterheadPayload = z.infer<typeof letterheadPayloadSchema>;
 export type ReceiptPayload = z.infer<typeof receiptPayloadSchema>;
 
-export const DOC_TYPE_LABELS: Record<"FEE_PROPOSAL" | "LETTERHEAD" | "RECEIPT", string> = {
+export const DOC_TYPE_LABELS: Record<DocTypeValue, string> = {
   FEE_PROPOSAL: "عرض أتعاب",
+  FEE_CONTRACT: "عقد أتعاب",
   LETTERHEAD: "خطاب رسمي",
   RECEIPT: "سند قبض",
 };
@@ -97,12 +133,18 @@ export const REQUEST_STATUS_LABELS: Record<
 };
 
 export function generateDocNumber(
-  type: "FEE_PROPOSAL" | "LETTERHEAD" | "RECEIPT",
+  type: DocTypeValue,
   sequence?: number
 ): string {
   const year = new Date().getFullYear();
   const prefix =
-    type === "FEE_PROPOSAL" ? "QT" : type === "LETTERHEAD" ? "REF" : "REC";
+    type === "FEE_PROPOSAL"
+      ? "QT"
+      : type === "FEE_CONTRACT"
+      ? "CNT"
+      : type === "LETTERHEAD"
+      ? "REF"
+      : "REC";
   const seq = sequence ?? Math.floor(100 + Math.random() * 900);
   return `${prefix}-${year}-${String(seq).padStart(3, "0")}`;
 }

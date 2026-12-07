@@ -24,6 +24,7 @@ enum RequestStatus {
 
 enum DocumentType {
   FEE_PROPOSAL
+  FEE_CONTRACT
   LETTERHEAD
   RECEIPT
 }

@@ -1,9 +1,12 @@
 import Link from "next/link";
 import {
+  Calculator,
   FileCheck2,
   FilePenLine,
+  FileSignature,
   FileText,
   Inbox,
+  MessageCircle,
   Printer,
   Receipt,
 } from "lucide-react";
@@ -11,6 +14,7 @@ import { prisma, isDatabaseConfigured } from "@/lib/prisma";
 import {
   DOC_STATUS_LABELS,
   DOC_TYPE_LABELS,
+  type DocTypeValue,
 } from "@/lib/document-schemas";
 import { formatGregorianAr, formatSar } from "@/lib/date-utils";
 import { buttonVariants } from "@/components/ui/button";
@@ -25,7 +29,7 @@ export default async function AdminHomePage() {
   let recentDocs: {
     id: string;
     docNumber: string;
-    type: "FEE_PROPOSAL" | "LETTERHEAD" | "RECEIPT";
+    type: DocTypeValue;
     status: "DRAFT" | "SENT" | "ACCEPTED" | "PAID" | "ARCHIVED";
     clientName: string;
     subject: string;
@@ -71,55 +75,107 @@ export default async function AdminHomePage() {
           أدوات المكتب الرقمية
         </h1>
         <p className="text-sm text-muted mt-1">
-          أصدري عروض الأتعاب والخطابات الرسمية وسندات القبض على الورق الرسمي خلال ثوانٍ وأرسليها مباشرة عبر واتساب.
+          أصدري عروض وعقود الأتعاب والخطابات الرسمية وسندات القبض، واستخدمي ردود واتساب والحاسبات القانونية من جوالك خلال ثوانٍ.
         </p>
       </div>
 
       {/* Quick Create Studio Cards */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Link
           href="/admin/documents/new?type=FEE_PROPOSAL"
-          className="group flex flex-col gap-3 rounded-2xl border-2 border-navy bg-navy p-6 text-white shadow-lg transition-all hover:-translate-y-0.5"
+          className="group flex flex-col gap-3 rounded-2xl border-2 border-navy bg-navy p-5 text-white shadow-lg transition-all hover:-translate-y-0.5"
         >
-          <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-sand text-navy">
-            <FileCheck2 className="h-6 w-6" />
+          <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-sand text-navy">
+            <FileCheck2 className="h-5 w-5" />
           </div>
-          <h2 className="text-lg font-extrabold text-sand">
-            إنشاء عرض أتعاب جديد
+          <h2 className="text-base font-extrabold text-sand">
+            عرض أتعاب جديد
           </h2>
-          <p className="text-sm text-white/80 leading-6">
-            قوالب جاهزة لنطاق الخدمات، حساب تلقائي للدفعات والضريبة، وتصدير فوري على الورق الرسمي A4.
+          <p className="text-xs text-white/80 leading-6">
+            قوالب جاهزة لنطاق الخدمات، حساب الدفعات والضريبة، وتصدير فوري على الورق الرسمي A4.
+          </p>
+        </Link>
+
+        <Link
+          href="/admin/documents/new?type=FEE_CONTRACT"
+          className="group flex flex-col gap-3 rounded-2xl border border-gold/50 bg-sand-light/60 p-5 shadow-xs transition-all hover:-translate-y-0.5 hover:border-navy"
+        >
+          <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-navy text-sand">
+            <FileSignature className="h-5 w-5" />
+          </div>
+          <h2 className="text-base font-extrabold text-navy">
+            عقد أتعاب محاماة
+          </h2>
+          <p className="text-xs text-ink-secondary leading-6">
+            عقد رسمي متكامل بالبنود والالتزامات والتفقيط التلقائي والختم الرقمي جاهز للتوقيع.
           </p>
         </Link>
 
         <Link
           href="/admin/documents/new?type=LETTERHEAD"
-          className="group flex flex-col gap-3 rounded-2xl border border-border bg-white p-6 shadow-xs transition-all hover:-translate-y-0.5 hover:border-gold"
+          className="group flex flex-col gap-3 rounded-2xl border border-border bg-white p-5 shadow-xs transition-all hover:-translate-y-0.5 hover:border-gold"
         >
-          <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-sand-light text-navy border border-gold/35">
-            <FilePenLine className="h-6 w-6" />
+          <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-sand-light text-navy border border-gold/35">
+            <FilePenLine className="h-5 w-5" />
           </div>
-          <h2 className="text-lg font-extrabold text-navy">
+          <h2 className="text-base font-extrabold text-navy">
             خطاب على الورق الرسمي
           </h2>
-          <p className="text-sm text-muted leading-6">
-            كتابة الخطابات الرسمية والإنذارات القانونية والمذكرات الإيضاحية بتنسيق رسمي محكم وترقيم تلقائي.
+          <p className="text-xs text-muted leading-6">
+            كتابة الخطابات الرسمية والإنذارات والمذكرات الإيضاحية بتنسيق رسمي وترقيم تلقائي.
           </p>
         </Link>
 
         <Link
           href="/admin/documents/new?type=RECEIPT"
-          className="group flex flex-col gap-3 rounded-2xl border border-border bg-white p-6 shadow-xs transition-all hover:-translate-y-0.5 hover:border-gold"
+          className="group flex flex-col gap-3 rounded-2xl border border-border bg-white p-5 shadow-xs transition-all hover:-translate-y-0.5 hover:border-gold"
         >
-          <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-sand-light text-navy border border-gold/35">
-            <Receipt className="h-6 w-6" />
+          <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-sand-light text-navy border border-gold/35">
+            <Receipt className="h-5 w-5" />
           </div>
-          <h2 className="text-lg font-extrabold text-navy">
-            إصدار سند قبض مالي
+          <h2 className="text-base font-extrabold text-navy">
+            سند قبض مالي
           </h2>
-          <p className="text-sm text-muted leading-6">
-            توثيق استلام الدفعات المهنية برقم مرجعي وربطها بعرض الأتعاب لإرسالها للعميل فوراً.
+          <p className="text-xs text-muted leading-6">
+            توثيق استلام الدفعات المهنية بالتفقيط التلقائي وربطها بعرض الأتعاب لإرسالها للعميل.
           </p>
+        </Link>
+      </div>
+
+      {/* Phase 2 WhatsApp & Legal Tools Cards */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <Link
+          href="/admin/replies"
+          className="flex items-start gap-4 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5 transition-all hover:-translate-y-0.5 hover:border-emerald-400"
+        >
+          <div className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#25D366] text-white shadow-xs">
+            <MessageCircle className="h-6 w-6" />
+          </div>
+          <div className="space-y-1">
+            <h2 className="text-base font-extrabold text-navy">
+              رسائل واتساب الجاهزة + تعليمات وكالة ناجز
+            </h2>
+            <p className="text-xs sm:text-sm text-ink-secondary leading-6">
+              ردود رسمية جاهزة لتأكيد الاستشارات وطلب المستندات، ومنشئ فوري لرسالة تعليمات إصدار الوكالة الإلكترونية حسب نوع القضية.
+            </p>
+          </div>
+        </Link>
+
+        <Link
+          href="/admin/tools"
+          className="flex items-start gap-4 rounded-2xl border border-gold/45 bg-white p-5 transition-all hover:-translate-y-0.5 hover:border-navy"
+        >
+          <div className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-navy text-sand shadow-xs">
+            <Calculator className="h-6 w-6" />
+          </div>
+          <div className="space-y-1">
+            <h2 className="text-base font-extrabold text-navy">
+              بطاقة الآيبان والحاسبات القانونية والختم الرقمي
+            </h2>
+            <p className="text-xs sm:text-sm text-ink-secondary leading-6">
+              بطاقة تحويل بنكي احترافية، تفقيط المبالغ، حاسبة مدد الاعتراض (هجري وميلادي)، وحاسبة مكافأة نهاية الخدمة.
+            </p>
+          </div>
         </Link>
       </div>
 
@@ -188,8 +244,8 @@ export default async function AdminHomePage() {
         {recentDocs.length === 0 ? (
           <p className="text-sm text-muted py-4">
             {dbReady
-              ? "لم يتم حفظ أي مستند بعد. ابدئي بإنشاء أول عرض أتعاب أو خطاب رسمي من الأعلى."
-              : "يمكنك البدء مباشرة بتجربة إنشاء وطباعة المستندات، ولحفظ الأرشيف اربطي Neon Postgres في ملف .env."}
+              ? "لم يتم حفظ أي مستند بعد. ابدئي بإنشاء أول عرض أتعاب أو عقد أتعاب من الأعلى."
+              : "يمكنك البدء مباشرة بتجربة إنشاء وطباعة المستندات واستخدام ردود واتساب والحاسبات القانونية بدون قاعدة بيانات."}
           </p>
         ) : (
           <div className="divide-y divide-border">

@@ -3,9 +3,11 @@ import { prisma, isDatabaseConfigured } from "@/lib/prisma";
 import { PrintToolbar } from "@/components/admin/print-toolbar";
 import { ScaledA4Preview } from "@/components/admin/scaled-a4-preview";
 import { FeeProposalPreview } from "@/components/admin/fee-proposal-preview";
+import { FeeContractPreview } from "@/components/admin/fee-contract-preview";
 import { LetterheadPreview } from "@/components/admin/letterhead-preview";
 import { ReceiptPreview } from "@/components/admin/receipt-preview";
 import type {
+  FeeContractPayload,
   FeeProposalPayload,
   LetterheadPayload,
   ReceiptPayload,
@@ -40,6 +42,16 @@ export default async function PrintDocumentPage({
               subject={doc.subject}
               issuedAt={doc.issuedAt}
               payload={doc.payload as unknown as FeeProposalPayload}
+            />
+          )}
+          {doc.type === "FEE_CONTRACT" && (
+            <FeeContractPreview
+              docNumber={doc.docNumber}
+              clientName={doc.clientName}
+              clientPhone={doc.clientPhone || undefined}
+              subject={doc.subject}
+              issuedAt={doc.issuedAt}
+              payload={doc.payload as unknown as FeeContractPayload}
             />
           )}
           {doc.type === "LETTERHEAD" && (

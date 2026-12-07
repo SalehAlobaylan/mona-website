@@ -9,6 +9,11 @@ export const FIRM = {
   whatsappNumber: "966503270327",
   email: "i.am-m@hotmail.com",
   hoursAr: "الأحد – الخميس: 9:00 ص – 5:00 م",
+  bankName: process.env.NEXT_PUBLIC_FIRM_BANK_NAME || "مصرف الراجحي",
+  accountHolder:
+    process.env.NEXT_PUBLIC_FIRM_ACCOUNT_NAME ||
+    "مكتب المحامية منى عبدالرحمن العلي للمحاماة والاستشارات القانونية",
+  iban: process.env.NEXT_PUBLIC_FIRM_IBAN || "",
   aboutAr:
     "تقدّم المحامية منى عبدالرحمن العلي خدمات المحاماة والاستشارات القانونية للأفراد والشركات، من خلال نهج مهني يرتكز على الدقة والموثوقية والالتزام بالأنظمة والتشريعات. وتسعى إلى تقديم حلول قانونية مدروسة، وبناء علاقات مهنية قائمة على الثقة، وحماية مصالح العملاء وفق أعلى معايير المهنية والمسؤولية.",
   aboutEn:

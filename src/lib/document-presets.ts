@@ -1,8 +1,10 @@
 import type {
+  FeeContractPayload,
   FeeProposalPayload,
   LetterheadPayload,
   ReceiptPayload,
 } from "./document-schemas";
+import { numberToArabicWordsSar } from "./arabic-tafqeet";
 
 export interface ScopePreset {
   id: string;
@@ -117,6 +119,74 @@ export function createDefaultFeeProposal(
     closingNotes: [...DEFAULT_CLOSING_NOTES],
     validityDays: 7,
     showSignature: true,
+    includeStamp: false,
+    includeSignatureImage: false,
+  };
+}
+
+export function createDefaultFeeContract(
+  fromProposal?: Partial<FeeProposalPayload> & { subject?: string }
+): FeeContractPayload {
+  const baseAmount = fromProposal?.baseAmount ?? SCOPE_PRESETS[0].defaultAmount;
+  const includeVat = fromProposal?.includeVat ?? false;
+  const vatRate = fromProposal?.vatRate ?? 15;
+  const total = includeVat
+    ? Math.round(baseAmount * (1 + vatRate / 100) * 100) / 100
+    : baseAmount;
+
+  return {
+    clientTitle: fromProposal?.clientTitle || "السيد / السيدة",
+    clientIdNumber: "",
+    clientAddress: "مدينة الرياض",
+    najizAgencyNumber: "",
+    caseSummary:
+      fromProposal?.subject
+        ? `رغبة الطرف الثاني في توكيل الطرف الأول لتقديم الخدمات القانونية المتعلقة بـ (${fromProposal.subject})، وقد تلاقت إرادة الطرفين وهما بكامل الأهلية الشرعية والنظامية على إبرام هذا العقد وفق البنود التالية:`
+        : "رغبة الطرف الثاني في الاستعانة بخبرات الطرف الأول في تقديم الخدمات القانونية والتمثيل النظامي، وقد تلاقت إرادة الطرفين وهما بكامل الأهلية الشرعية والنظامية على إبرام هذا العقد وفق البنود التالية:",
+    scopeItems:
+      fromProposal?.scopeItems && fromProposal.scopeItems.length > 0
+        ? [...fromProposal.scopeItems]
+        : [...SCOPE_PRESETS[0].items],
+    baseAmount,
+    includeVat,
+    vatRate,
+    amountInWords: numberToArabicWordsSar(total),
+    milestones:
+      fromProposal?.milestones && fromProposal.milestones.length > 0
+        ? fromProposal.milestones.map((m) => ({ ...m }))
+        : [
+            {
+              label: "الدفعة الأولى",
+              percentage: 50,
+              amount: Math.round(total * 0.5 * 100) / 100,
+              dueCondition: "تُدفع مقدماً عند توقيع هذا العقد ومباشرة العمل",
+            },
+            {
+              label: "الدفعة الثانية",
+              percentage: 50,
+              amount: Math.round(total * 0.5 * 100) / 100,
+              dueCondition: "تُدفع عند إنجاز الإجراء الأساسي المتفق عليه",
+            },
+          ],
+    lawyerObligations: [
+      "بذل العناية المهنية القصوى في دراسة الملف وتنفيذ نطاق العمل وفق الأنظمة السعودية وأصول مهنة المحاماة.",
+      "إطلاع الطرف الثاني على المستجدات الجوهرية في سير الإجراءات أولاً بأول عبر القنوات المعتمدة (واتساب / البريد الإلكتروني).",
+      "المحافظة التامة على سرية جميع المستندات والمعلومات المقدمة من الطرف الثاني.",
+    ],
+    clientObligations: [
+      "تزويد الطرف الأول بكافة المستندات والمعلومات الصحيحة واللازمة وإصدار الوكالة الشرعية المطلوبة عبر ناجز.",
+      "سداد الأتعاب المتفق عليها في مواعيد استحقاقها المحددة في هذا العقد.",
+      "تحمل أي رسوم حكومية أو قضائية أو تكاليف خبراء أو ترجمة معتمدة تفرضها الجهات المختصة.",
+    ],
+    confidentialityClause:
+      "يلتزم الطرفان بالمحافظة على سرية هذا العقد وجميع المستندات والبيانات المتبادلة بينهما، وعدم إفشائها لأي طرف ثالث إلا بمقتضى النظام أو بموافقة خطية مسبقة.",
+    terminationClause:
+      "يُعد التزام الطرف الأول التزاماً ببذل عناية مهنية وليس بتحقيق نتيجة، وفي حال رغبة الطرف الثاني في إنهاء العقد قبل إتمامه يستحق الطرف الأول أتعابه كاملة عن المراحل المنجزة وما بُذل من جهد مهني.",
+    jurisdictionClause:
+      "يخضع هذا العقد ويفسّر وفق الأنظمة المعمول بها في المملكة العربية السعودية، وتختص المحاكم المختصة بمدينة الرياض بالفصل في أي نزاع قد ينشأ عنه لا قدر الله.",
+    showSignature: true,
+    includeStamp: false,
+    includeSignatureImage: false,
   };
 }
 
@@ -134,6 +204,8 @@ export function createDefaultLetterhead(): LetterheadPayload {
     attachmentsNote: "",
     closingGreeting: "وتفضلوا بقبول فائق الاحترام والتقدير،،،",
     showSignature: true,
+    includeStamp: false,
+    includeSignatureImage: false,
   };
 }
 
@@ -146,11 +218,13 @@ export function createDefaultReceipt(
   return {
     receivedFrom: clientName,
     amount,
-    amountInWords: "",
+    amountInWords: numberToArabicWordsSar(amount),
     paymentMethod: "تحويل بنكي",
     paymentFor,
     relatedDocNumber,
     notes: "تم استلام المبلغ الموضح أعلاه وفق عقد الأتعاب المعتمد بين الطرفين.",
     showSignature: true,
+    includeStamp: false,
+    includeSignatureImage: false,
   };
 }

@@ -24,7 +24,7 @@ import { cn } from "@/lib/utils";
 export interface ArchiveDocRow {
   id: string;
   docNumber: string;
-  type: "FEE_PROPOSAL" | "LETTERHEAD" | "RECEIPT";
+  type: "FEE_PROPOSAL" | "FEE_CONTRACT" | "LETTERHEAD" | "RECEIPT";
   status: "DRAFT" | "SENT" | "ACCEPTED" | "PAID" | "ARCHIVED";
   clientName: string;
   clientPhone: string | null;
@@ -145,6 +145,7 @@ export function DocumentsArchive({
             {[
               { value: "ALL", label: "الكل" },
               { value: "FEE_PROPOSAL", label: "عروض الأتعاب" },
+              { value: "FEE_CONTRACT", label: "عقود الأتعاب" },
               { value: "LETTERHEAD", label: "الورق الرسمي" },
               { value: "RECEIPT", label: "سندات القبض" },
             ].map((tab) => (
@@ -261,13 +262,21 @@ export function DocumentsArchive({
                 </Link>
 
                 {doc.type === "FEE_PROPOSAL" && (
-                  <Link
-                    href={`/admin/documents/new?type=RECEIPT&fromProposalId=${doc.id}`}
-                    className={buttonVariants({ variant: "sand", size: "sm" })}
-                  >
-                    <Receipt className="h-3.5 w-3.5" />
-                    <span>سند قبض</span>
-                  </Link>
+                  <>
+                    <Link
+                      href={`/admin/documents/new?type=FEE_CONTRACT&fromProposalId=${doc.id}`}
+                      className={buttonVariants({ variant: "outline", size: "sm" })}
+                    >
+                      <span>تحويل لعقد</span>
+                    </Link>
+                    <Link
+                      href={`/admin/documents/new?type=RECEIPT&fromProposalId=${doc.id}`}
+                      className={buttonVariants({ variant: "sand", size: "sm" })}
+                    >
+                      <Receipt className="h-3.5 w-3.5" />
+                      <span>سند قبض</span>
+                    </Link>
+                  </>
                 )}
 
                 <button

@@ -1,7 +1,7 @@
-import { FIRM } from "@/data/firm";
 import { formatSar } from "@/lib/date-utils";
 import type { ReceiptPayload } from "@/lib/document-schemas";
 import { A4LetterheadSheet } from "@/components/admin/a4-letterhead-sheet";
+import { OfficialSignatureBlock } from "@/components/admin/official-signature-block";
 
 export function ReceiptPreview({
   docNumber,
@@ -79,23 +79,12 @@ export function ReceiptPreview({
         )}
       </div>
 
-      {payload.showSignature && (
-        <div className="mt-10 flex items-end justify-between gap-6 border-t border-border pt-6 avoid-break">
-          <div>
-            <p className="text-xs text-muted mb-1">المستلم (المكتب)</p>
-            <p className="font-extrabold text-navy">{FIRM.shortNameAr}</p>
-            <p className="text-xs text-ink-secondary">
-              ترخيص رقم: {FIRM.licenseNumber}
-            </p>
-          </div>
-          <div className="text-left">
-            <p className="text-xs text-muted mb-1">الختم والتوقيع</p>
-            <p className="text-xs text-ink-secondary mt-4">
-              ..........................................
-            </p>
-          </div>
-        </div>
-      )}
+      <OfficialSignatureBlock
+        showSignature={payload.showSignature}
+        includeStamp={payload.includeStamp}
+        includeSignatureImage={payload.includeSignatureImage}
+        variant="receipt"
+      />
     </A4LetterheadSheet>
   );
 }

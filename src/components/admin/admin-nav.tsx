@@ -5,11 +5,13 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  Calculator,
   ExternalLink,
   FileText,
   Inbox,
   LayoutDashboard,
   LogOut,
+  MessageCircle,
   Plus,
 } from "lucide-react";
 import { FIRM } from "@/data/firm";
@@ -19,7 +21,19 @@ import { Button } from "@/components/ui/button";
 const ADMIN_LINKS = [
   { href: "/admin", label: "الرئيسية", icon: LayoutDashboard, exact: true },
   { href: "/admin/documents", label: "المستندات", icon: FileText, exact: false },
-  { href: "/admin/leads", label: "طلبات الموقع", icon: Inbox, exact: false },
+  {
+    href: "/admin/replies",
+    label: "ردود واتساب",
+    icon: MessageCircle,
+    exact: false,
+  },
+  {
+    href: "/admin/tools",
+    label: "أدوات وحاسبات",
+    icon: Calculator,
+    exact: false,
+  },
+  { href: "/admin/leads", label: "الطلبات", icon: Inbox, exact: false },
 ];
 
 export function AdminNav() {
@@ -47,7 +61,7 @@ export function AdminNav() {
       <div className="mx-auto max-w-[1320px] px-3.5 sm:px-6">
         {/* Top Row: Brand + Desktop Nav + Actions */}
         <div className="flex items-center justify-between gap-2 py-2.5 sm:py-3">
-          <div className="flex items-center gap-4 min-w-0">
+          <div className="flex items-center gap-3 min-w-0">
             <Link href="/admin" className="flex items-center gap-2.5 shrink-0">
               <Image
                 src="/images/logo-white.png"
@@ -56,13 +70,10 @@ export function AdminNav() {
                 height={40}
                 className="h-8 sm:h-10 w-auto object-contain"
               />
-              <span className="hidden lg:inline-block rounded-full border border-sand/25 bg-sand/12 px-2.5 py-0.5 text-xs font-bold text-sand">
-                أدوات المكتب
-              </span>
             </Link>
 
             <nav
-              className="hidden md:flex items-center gap-1"
+              className="hidden lg:flex items-center gap-1"
               aria-label="تنقل لوحة المكتب"
             >
               {ADMIN_LINKS.map((item) => {
@@ -120,9 +131,9 @@ export function AdminNav() {
           </div>
         </div>
 
-        {/* Mobile-Only 3-Tab Navigation Row (Zero Clipping/Wrapping) */}
+        {/* Mobile / Tablet Scrollable Navigation Row (Zero Clipping/Wrapping) */}
         <nav
-          className="grid grid-cols-3 gap-1.5 border-t border-white/10 py-2 md:hidden"
+          className="flex items-center gap-1.5 overflow-x-auto border-t border-white/10 py-2 lg:hidden"
           aria-label="تنقل لوحة المكتب للجوال"
         >
           {ADMIN_LINKS.map((item) => {
@@ -135,7 +146,7 @@ export function AdminNav() {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "inline-flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-bold whitespace-nowrap transition-colors",
+                  "inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold whitespace-nowrap transition-colors",
                   active
                     ? "bg-sand text-navy shadow-2xs"
                     : "text-white/80 hover:bg-white/10 hover:text-white"
