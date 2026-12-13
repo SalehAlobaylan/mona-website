@@ -193,7 +193,7 @@ export function ScaledA4Preview({
         ref={viewportRef}
         className={cn(
           "w-full overflow-x-auto pb-4 print:overflow-visible print:pb-0",
-          fullscreen && "flex-1 overflow-y-auto"
+          fullscreen && "flex-1 overflow-y-auto print:overflow-visible print:flex-none"
         )}
       >
         <div

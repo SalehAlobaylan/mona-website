@@ -132,12 +132,6 @@ export function DocumentStudio({
   const [exclusionsText, setExclusionsText] = React.useState(() =>
     feePayload.exclusions.join("\n")
   );
-  const [lawyerObsText, setLawyerObsText] = React.useState(() =>
-    contractPayload.lawyerObligations.join("\n")
-  );
-  const [clientObsText, setClientObsText] = React.useState(() =>
-    contractPayload.clientObligations.join("\n")
-  );
   const [letterParagraphsText, setLetterParagraphsText] = React.useState(() =>
     letterPayload.paragraphs.join("\n\n")
   );
@@ -164,8 +158,6 @@ export function DocumentStudio({
       subject,
     });
     setContractPayload(nextContract);
-    setLawyerObsText(nextContract.lawyerObligations.join("\n"));
-    setClientObsText(nextContract.clientObligations.join("\n"));
     setDocId(undefined);
     setDocType("FEE_CONTRACT");
     setDocNumber(generateDocNumber("FEE_CONTRACT"));
@@ -904,17 +896,51 @@ export function DocumentStudio({
             </>
           )}
 
-          {/* FEE_CONTRACT Form */}
+          {/* FEE_CONTRACT Form (13-Article Formal Saudi Contract) */}
           {docType === "FEE_CONTRACT" && (
             <>
               <div className="rounded-2xl border border-border bg-white p-5 space-y-4">
                 <h2 className="text-sm font-extrabold text-navy border-b border-border pb-2.5">
-                  بيانات الطرف الثاني والوكالة الشرعية
+                  ترويسة العقد وبيانات الطرفين
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div>
                     <label className="block text-xs font-bold text-navy mb-1.5">
-                      صفة العميل
+                      مسمّى العقد
+                    </label>
+                    <Input
+                      value={contractPayload.contractTitle || "عقد ترافع"}
+                      onChange={(e) =>
+                        setContractPayload((prev) => ({
+                          ...prev,
+                          contractTitle: e.target.value,
+                        }))
+                      }
+                      placeholder="عقد ترافع"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-navy mb-1.5">
+                      سجل المنشأة القانونية (اختياري)
+                    </label>
+                    <Input
+                      dir="ltr"
+                      value={contractPayload.firmLegalEntityNo || ""}
+                      onChange={(e) =>
+                        setContractPayload((prev) => ({
+                          ...prev,
+                          firmLegalEntityNo: e.target.value,
+                        }))
+                      }
+                      placeholder="رقم السجل إن وُجد"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="block text-xs font-bold text-navy mb-1.5">
+                      لقب الطرف الثاني
                     </label>
                     <Input
                       value={contractPayload.clientTitle}
@@ -924,11 +950,30 @@ export function DocumentStudio({
                           clientTitle: e.target.value,
                         }))
                       }
+                      placeholder="السيد / السيدة"
                     />
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-navy mb-1.5">
-                      رقم الهوية / السجل التجاري
+                      صفة الطرف الثاني
+                    </label>
+                    <Input
+                      value={contractPayload.clientCapacity || "أصالةً عن نفسه"}
+                      onChange={(e) =>
+                        setContractPayload((prev) => ({
+                          ...prev,
+                          clientCapacity: e.target.value,
+                        }))
+                      }
+                      placeholder="أصالةً عن نفسه / أصالةً عن نفسها"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="block text-xs font-bold text-navy mb-1.5">
+                      رقم الهوية الوطنية / السجل التجاري
                     </label>
                     <Input
                       dir="ltr"
@@ -940,24 +985,6 @@ export function DocumentStudio({
                         }))
                       }
                       placeholder="10XXXXXXXX"
-                    />
-                  </div>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  <div>
-                    <label className="block text-xs font-bold text-navy mb-1.5">
-                      رقم الوكالة الشرعية (ناجز)
-                    </label>
-                    <Input
-                      dir="ltr"
-                      value={contractPayload.najizAgencyNumber || ""}
-                      onChange={(e) =>
-                        setContractPayload((prev) => ({
-                          ...prev,
-                          najizAgencyNumber: e.target.value,
-                        }))
-                      }
-                      placeholder="45XXXXXXX"
                     />
                   </div>
                   <div>
@@ -975,9 +1002,44 @@ export function DocumentStudio({
                     />
                   </div>
                 </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="block text-xs font-bold text-navy mb-1.5">
+                      المحكمة المختصة
+                    </label>
+                    <Input
+                      value={contractPayload.courtName || ""}
+                      onChange={(e) =>
+                        setContractPayload((prev) => ({
+                          ...prev,
+                          courtName: e.target.value,
+                        }))
+                      }
+                      placeholder="مثال: محكمة الأحوال الشخصية"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-navy mb-1.5">
+                      رقم الوكالة الشرعية (ناجز)
+                    </label>
+                    <Input
+                      dir="ltr"
+                      value={contractPayload.najizAgencyNumber || ""}
+                      onChange={(e) =>
+                        setContractPayload((prev) => ({
+                          ...prev,
+                          najizAgencyNumber: e.target.value,
+                        }))
+                      }
+                      placeholder="45XXXXXXX"
+                    />
+                  </div>
+                </div>
+
                 <div>
                   <label className="block text-xs font-bold text-navy mb-1.5">
-                    التمهيد وموضوع العقد
+                    نص التمهيد
                   </label>
                   <Textarea
                     rows={3}
@@ -992,74 +1054,20 @@ export function DocumentStudio({
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-border bg-white p-5 space-y-3">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-sm font-extrabold text-navy">
-                    نطاق الخدمات المتفق عليها
-                  </h2>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      setContractPayload((prev) => ({
-                        ...prev,
-                        scopeItems: [...prev.scopeItems, "بند خدمة جديد..."],
-                      }))
-                    }
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    <span>إضافة بند</span>
-                  </Button>
-                </div>
-                <div className="space-y-2">
-                  {contractPayload.scopeItems.map((item, idx) => (
-                    <div key={idx} className="flex items-center gap-2">
-                      <Input
-                        value={item}
-                        onChange={(e) => {
-                          const next = [...contractPayload.scopeItems];
-                          next[idx] = e.target.value;
-                          setContractPayload((prev) => ({
-                            ...prev,
-                            scopeItems: next,
-                          }));
-                        }}
-                      />
-                      <button
-                        type="button"
-                        aria-label="حذف البند"
-                        onClick={() =>
-                          setContractPayload((prev) => ({
-                            ...prev,
-                            scopeItems: prev.scopeItems.filter(
-                              (_, i) => i !== idx
-                            ),
-                          }))
-                        }
-                        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border text-muted hover:text-red-600 cursor-pointer"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
               <div className="rounded-2xl border border-border bg-white p-5 space-y-4">
                 <h2 className="text-sm font-extrabold text-navy border-b border-border pb-2.5">
-                  قيمة العقد والدفعات
+                  البند التاسع: الأتعاب والدفعات والحساب البنكي
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div>
                     <label className="block text-xs font-bold text-navy mb-1.5">
-                      مبلغ العقد (ر.س)
+                      مبلغ الأتعاب الإجمالي (ر.س)
                     </label>
                     <Input
                       type="number"
                       dir="ltr"
                       min={0}
-                      step={100}
+                      step={500}
                       value={contractPayload.baseAmount}
                       onChange={(e) =>
                         updateContractBase(Number(e.target.value))
@@ -1123,10 +1131,22 @@ export function DocumentStudio({
                     >
                       <div className="flex items-center justify-between text-xs font-bold text-navy">
                         <span>
-                          {m.label} ({m.percentage}%)
+                          الدفعة {idx + 1} ({m.percentage}%)
                         </span>
                         <span dir="ltr">{formatSar(m.amount)}</span>
                       </div>
+                      <Input
+                        value={m.label}
+                        onChange={(e) => {
+                          const next = [...contractPayload.milestones];
+                          next[idx] = { ...next[idx], label: e.target.value };
+                          setContractPayload((prev) => ({
+                            ...prev,
+                            milestones: next,
+                          }));
+                        }}
+                        placeholder="وصف الدفعة (مثل: مقدم أتعاب غير مستردة)"
+                      />
                       <Input
                         value={m.dueCondition}
                         onChange={(e) => {
@@ -1140,54 +1160,63 @@ export function DocumentStudio({
                             milestones: next,
                           }));
                         }}
+                        placeholder="موعد / شرط الاستحقاق"
                       />
                     </div>
                   ))}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2 border-t border-border">
+                  <div>
+                    <label className="block text-xs font-bold text-navy mb-1.5">
+                      اسم البنك
+                    </label>
+                    <Input
+                      value={contractPayload.bankName || "مصرف الراجحي"}
+                      onChange={(e) =>
+                        setContractPayload((prev) => ({
+                          ...prev,
+                          bankName: e.target.value,
+                        }))
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-navy mb-1.5">
+                      رقم الحساب / الآيبان (IBAN)
+                    </label>
+                    <Input
+                      dir="ltr"
+                      value={contractPayload.bankIban || ""}
+                      onChange={(e) =>
+                        setContractPayload((prev) => ({
+                          ...prev,
+                          bankIban: e.target.value,
+                        }))
+                      }
+                      placeholder="SA0000000000000000000000"
+                    />
+                  </div>
                 </div>
               </div>
 
               <div className="rounded-2xl border border-border bg-white p-5 space-y-3.5">
                 <h2 className="text-sm font-extrabold text-navy border-b border-border pb-2.5">
-                  الالتزامات والبنود النظامية والختم
+                  النسخ والختم والتوقيع (البند الثالث عشر)
                 </h2>
                 <div>
                   <label className="block text-xs font-bold text-navy mb-1.5">
-                    التزامات الطرف الأول (كل سطر بند)
+                    عدد نسخ العقد
                   </label>
-                  <Textarea
-                    rows={3}
-                    value={lawyerObsText}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setLawyerObsText(val);
+                  <Input
+                    value={contractPayload.copiesCount || "نسختين"}
+                    onChange={(e) =>
                       setContractPayload((prev) => ({
                         ...prev,
-                        lawyerObligations: val
-                          .split("\n")
-                          .map((s) => s.trim())
-                          .filter(Boolean),
-                      }));
-                    }}
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-navy mb-1.5">
-                    التزامات الطرف الثاني (كل سطر بند)
-                  </label>
-                  <Textarea
-                    rows={3}
-                    value={clientObsText}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setClientObsText(val);
-                      setContractPayload((prev) => ({
-                        ...prev,
-                        clientObligations: val
-                          .split("\n")
-                          .map((s) => s.trim())
-                          .filter(Boolean),
-                      }));
-                    }}
+                        copiesCount: e.target.value,
+                      }))
+                    }
+                    placeholder="نسختين / 3 نسخ"
                   />
                 </div>
                 <div className="space-y-2 pt-1">

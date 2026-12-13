@@ -15,9 +15,9 @@ export default function AdminLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen bg-canvas flex flex-col">
+    <div className="min-h-screen bg-canvas flex flex-col print:block print:min-h-0 print:bg-white">
       <AdminNav />
-      <div className="flex-1">{children}</div>
+      <div className="flex-1 print:block">{children}</div>
     </div>
   );
 }
