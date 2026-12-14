@@ -15,7 +15,6 @@ import {
 import {
   ENGAGEMENT_MODELS,
   FIRM,
-  LEGAL_ARTICLES,
   WORKFLOW_STEPS,
 } from "@/data/firm";
 import { buttonVariants } from "@/components/ui/button";
@@ -321,58 +320,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Featured Articles Preview */}
-      <section className="py-16 sm:py-20">
-        <div className="mx-auto max-w-[1220px] px-4 sm:px-6">
-          <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <span className="inline-flex items-center gap-2 text-xs font-bold text-gold-dark mb-2 before:block before:h-0.5 before:w-5 before:rounded-full before:bg-gold">
-                التوعية القانونية
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-navy">
-                أحدث المقالات والإرشادات النظامية
-              </h2>
-            </div>
-            <Link
-              href="/articles"
-              className={buttonVariants({ variant: "outline" })}
-            >
-              تصفح جميع المقالات
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-            {LEGAL_ARTICLES.slice(0, 3).map((article) => (
-              <article
-                key={article.slug}
-                className="flex flex-col overflow-hidden rounded-2xl border border-border bg-white transition-all hover:-translate-y-1 hover:shadow-lg hover:shadow-navy/8"
-              >
-                <div className="flex items-center justify-between border-b-[3px] border-gold bg-gradient-to-l from-navy to-navy-mid px-6 py-4">
-                  <span className="rounded-full bg-sand/15 px-3 py-1 text-xs font-bold text-sand">
-                    {article.categoryLabel}
-                  </span>
-                  <span className="text-xs text-white/75">{article.readTime}</span>
-                </div>
-                <div className="flex flex-1 flex-col gap-3 p-6">
-                  <h3 className="text-base font-extrabold leading-snug text-navy">
-                    {article.title}
-                  </h3>
-                  <p className="text-sm leading-7 text-muted">{article.excerpt}</p>
-                  <div className="mt-auto flex items-center justify-between border-t border-border pt-4 text-xs text-muted">
-                    <span>فريق المكتب القانوني</span>
-                    <Link
-                      href="/articles"
-                      className="text-sm font-bold text-navy hover:text-gold-dark"
-                    >
-                      قراءة المقال ◂
-                    </Link>
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
 
       <FaqSection />
       <CtaBanner />

@@ -43,11 +43,9 @@ export function SiteFooter() {
             <h3 className="text-base font-bold text-sand mb-4">الخدمات الرئيسية</h3>
             <ul className="flex flex-col gap-2.5 text-sm text-white/75">
               <li><Link href="/services#labor-execution" className="hover:text-sand">القضايا العمالية والتنفيذ</Link></li>
-              <li><Link href="/services#corporate" className="hover:text-sand">استشارات الشركات</Link></li>
               <li><Link href="/services#litigation" className="hover:text-sand">التقاضي والتمثيل القضائي</Link></li>
               <li><Link href="/services#contracts" className="hover:text-sand">صياغة ومراجعة العقود</Link></li>
-              <li><Link href="/services#family" className="hover:text-sand">الأحوال الشخصية والتركات</Link></li>
-              <li><Link href="/services#realestate" className="hover:text-sand">المنازعات العقارية</Link></li>
+              <li><Link href="/services#family" className="hover:text-sand">الأحوال الشخصية</Link></li>
             </ul>
           </div>
 
